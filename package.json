@@ -1,0 +1,52 @@
+{
+	"name": "pi-roam-continue",
+	"version": "0.1.0",
+	"description": "回答中断后，点「继续」让模型接着回答，无需发送新消息。",
+	"keywords": [
+		"pi-roam-plugin",
+		"pi-roam",
+		"continue",
+		"retry",
+		"一键继续"
+	],
+	"license": "AGPL-3.0-or-later",
+	"homepage": "https://github.com/PosvdM/pi-roam-continue#readme",
+	"bugs": {
+		"url": "https://github.com/PosvdM/pi-roam-continue/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/PosvdM/pi-roam-continue.git"
+	},
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"files": [
+		"plugin.json",
+		"plugin.ts",
+		"contract.ts",
+		"worker.ts",
+		"web.tsx",
+		"web.module.css",
+		"tsconfig.json",
+		"docs/maintenance.md",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.5",
+		"@earendil-works/pi-roam": "1.12.0",
+		"@types/node": "22.19.19",
+		"typescript": "7.0.2"
+	},
+	"scripts": {
+		"check": "tsc -p . && biome check --error-on-warnings . && node --import ./test/links.mjs node_modules/@earendil-works/pi-roam/dist/pi-roam.js plugin check .",
+		"test": "node --import ./test/links.mjs --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/continue.test.mjs"
+	}
+}

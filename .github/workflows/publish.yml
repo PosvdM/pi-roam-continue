@@ -1,0 +1,37 @@
+name: 发布到 npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "^26.15.1"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: 核对发布标签和版本号
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node -e 'for (const file of ["./package.json", "./plugin.json"]) {
+            if ("v" + require(file).version !== process.env.TAG) throw new Error(file + " 的版本与标签不一致");
+          }'
+      - run: npm install -g npm@11.21.3
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm publish --access public --provenance
