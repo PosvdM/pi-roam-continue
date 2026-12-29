@@ -14,7 +14,11 @@
 pi-roam plugin install npm:pi-roam-continue
 ```
 
-如果 Pi Roam 找不到 npm，可从 [npm 软件包页面](https://www.npmjs.com/package/pi-roam-continue) 下载压缩包，或在装有 npm 的终端运行 `npm pack pi-roam-continue`。将压缩包内 `package/` 的内容解压到 `~/.config/pi/plugins/pi-roam-continue/`，确保 `plugin.json` 就在这个目录下。无需在里面运行 `npm install`。Pi Roam 正在运行时，执行 `pi-roam apply` 加载插件。
+如果提示 `npm isn't available to this Pi`，或在 Windows 上解压、创建符号链接失败，请改用手动安装。即使终端能运行 npm，Pi Roam 自带的 Node.js 也可能没有附带 npm。
+
+1. 在终端运行 `npm pack pi-roam-continue`，或从 [npm 软件包页面](https://www.npmjs.com/package/pi-roam-continue) 下载压缩包。
+2. 将压缩包内 `package/` 的内容解压到 `~/.config/pi/plugins/pi-roam-continue/`，确保 `plugin.json` 就在这个目录下。无需运行 `npm install`。
+3. 如果 Pi Roam 正在运行，执行 `pi-roam apply` 加载插件。
 
 只用一种方式安装。手动更新时，先把旧目录移到插件目录之外，再解压新版本。
 
