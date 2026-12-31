@@ -105,13 +105,14 @@ test("不同失败原因的继续条件", () => {
 		"model_error",
 		"no_model",
 		"interrupted",
+		"aborted",
 		"restart_limit",
 		"turn_limit",
 		"faulted",
 		"orphaned",
 	])
 		assert.ok(canContinue(reason));
-	for (const reason of ["aborted", "reset", "nothing_to_answer"]) assert.ok(!canContinue(reason));
+	for (const reason of ["reset", "nothing_to_answer"]) assert.ok(!canContinue(reason));
 });
 
 test("工具执行后额度耗尽：刷新、换模型、连点继续，保留工具结果和草稿", async (t) => {
@@ -178,21 +179,44 @@ test("未选择模型：选好后能回答原问题", async (t) => {
 	await expectAnswer(chat, "answered faux-1 users=1 tools=0");
 });
 
-test("正在运行和主动停止后不显示继续，停止的任务也不能直接调用接口恢复", async (t) => {
-	const { b, server, as, target } = await session(t, "stop-case");
-	await b.click(button);
+test("工具执行后双按 Esc，再次点停止：只有最新停止标记能继续，工具结果和草稿保留", async (t) => {
+	const chat = await session(t, "escape-case");
+	const { b } = chat;
+	const marker = '[data-transcript-marker="stopped"]';
+	const inline = `${marker} ${button}`;
+	await b.wait(`document.querySelector('[data-transcript-answer]')?.textContent.includes('fragment-1')`);
+	await b.click("[data-message]");
+	await b.escape();
+	await b.escape();
+	await b.settled(inline);
+	if (process.env.STOP_SHOT) await b.screenshot(process.env.STOP_SHOT);
+	await b.reload();
+	await b.click(inline);
+	await b.wait(`document.querySelector('[data-transcript]')?.textContent.includes('fragment-2')`);
+	assert.equal(await b.evaluate(`!!document.querySelector('${button}')`), false);
+	await b.click("[data-composer-stop]");
+	await b.wait(`document.querySelectorAll('${marker}').length === 2`);
+	await b.size(PHONE);
+	await b.settled(inline);
+	assert.equal(await b.evaluate(`document.querySelectorAll('${button}').length`), 1);
+	assert.ok(await b.evaluate(`!!document.querySelectorAll('${marker}')[1].querySelector('${button}')`));
+	await b.type("[data-message]", "unsent draft");
+	await b.click(inline);
+	await expectAnswer(chat, "answered faux-1 users=1 tools=1 saved=true");
+	assert.ok(await b.evaluate(`document.querySelector('[data-message]').textContent.includes('unsent draft')`));
+});
+
+test("模型还没输出就点停止：没有停止标记时在输入框上方继续", async (t) => {
+	const chat = await session(t, "stop-case");
+	const { b } = chat;
 	await b.settled("[data-composer-stop]");
 	assert.equal(await b.evaluate(`!!document.querySelector('${button}')`), false);
 	await b.click("[data-composer-stop]");
-	await b.wait(`document.querySelector('[data-composer-send]')`);
-	assert.equal(await b.evaluate(`!!document.querySelector('${button}')`), false);
-	const client = await server.client(as, context);
-	await client.root(async (ctx) => {
-		const feed = withTicks(await ctx.get(AgentConversation, target), "read");
-		const view = await until(feed.view, (v) => v?.docs["pi.live"]?.runFailure?.reason === "aborted", ctx);
-		const send = withTicks(await ctx.get(ContinueRun, target), "send");
-		assert.equal(await send.resume({ task: view.docs["pi.live"].runFailure.taskId }, ctx), "stale");
-	}, context);
-	assert.deepEqual(b.errors, []);
-	assert.deepEqual(server.errors, []);
+	await b.settled(`[data-main-foot] ${button}`);
+	assert.equal(await b.evaluate(`!!document.querySelector('[data-transcript-marker="stopped"]')`), false);
+	await b.click("[data-providers-model-trigger]");
+	await b.click('[data-providers-model="faux-thinking"]');
+	await waitForModel(chat, "faux-thinking");
+	await b.click(button);
+	await expectAnswer(chat, "answered faux-thinking users=1 tools=0");
 });

@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-continue",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "回答中断后，点「继续」让模型接着回答，无需发送新消息。",
 	"keywords": [
 		"pi-roam-plugin",

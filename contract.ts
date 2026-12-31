@@ -2,9 +2,9 @@ import { int, method, obj, oneOf, Session, SessionId } from "@earendil-works/pi-
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { resume } from "./plugin.ts";
 
-// 只排除主动停止、重置和已确认没有待答内容的情况。供应商的报错文案不参与判断。
+// 停止只结束当前运行，原问题仍可回答。供应商的报错文案不参与判断。
 export function canContinue(reason: string): boolean {
-	return reason !== "aborted" && reason !== "reset" && reason !== "nothing_to_answer";
+	return reason !== "reset" && reason !== "nothing_to_answer";
 }
 
 export const ContinueRun = resume.remote("run", {

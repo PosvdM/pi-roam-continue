@@ -21,11 +21,20 @@ function provider() {
 			const users = context.messages.filter((m) => m.role === "user");
 			const tools = context.messages.filter((m) => m.role === "toolResult");
 			const text = JSON.stringify(users);
+			const escapeCase = text.includes("escape-case");
+			if (escapeCase && tools.length && attempts < 2) {
+				// 等浏览器中断流式回答。两次用不同的开头，便于分辨新旧停止标记。
+				const slow = fauxProvider({ provider: FAUX_PROVIDER, tokensPerSecond: 40 });
+				slow.setResponses([answer(`fragment-${++attempts} ${"streaming ".repeat(1000)}`)]);
+				return slow.provider.streamSimple(model, context, options);
+			}
 			const outcome = () => {
-				if (text.includes("tool-case")) {
+				if (text.includes("tool-case") || escapeCase) {
 					if (!tools.length)
 						return answer(fauxToolCall("codemode", { code: 'return "checkpoint"' }), { stopReason: "toolUse" });
-					if (model.id === "faux-1")
+					if (escapeCase && JSON.stringify(context.messages).includes("fragment-"))
+						return answer("unexpected partial context");
+					if (!escapeCase && model.id === "faux-1")
 						return fail('API error (429): {"code":"insufficient_quota","resets_at":1798595525}');
 				} else if (text.includes("network-case")) {
 					attempts++;
@@ -34,8 +43,7 @@ function provider() {
 					if (JSON.stringify(context.messages).includes("partial-fragment"))
 						return answer("unexpected partial context");
 					if (attempts === 2) return fail("Unexpected provider fault");
-				} else if (text.includes("stop-case")) {
-					if (!attempts++) return fail("Stop fixture");
+				} else if (text.includes("stop-case") && model.id === "faux-1") {
 					return async () => {
 						await new Promise((resolve) => {
 							if (options.signal.aborted) resolve(undefined);

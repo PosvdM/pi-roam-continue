@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "posvdm.continue",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "一键继续",
 	"description": "回答中断后，点「继续」让模型接着回答，无需发送新消息。",
 	"requires": ["pi.harness", "pi.sessions", "pi.transcript"]
