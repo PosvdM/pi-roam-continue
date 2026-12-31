@@ -82,7 +82,9 @@ async function session(t, prompt) {
 }
 
 // 模型选择器会先显示刚选的模型，等会话进程实际应用后再点继续。
-async function waitForModel({ server, as, target }, name) {
+async function switchModel({ b, server, as, target }, name) {
+	await b.click("[data-providers-model-trigger]");
+	await b.click(`[data-providers-model="${name}"]`);
 	const client = await server.client(as, context);
 	await client.root(async (ctx) => {
 		const feed = withTicks(await ctx.get(AgentConversation, target), "read");
@@ -125,9 +127,7 @@ test("工具执行后额度耗尽：刷新、换模型、连点继续，保留�
 	assert.ok(box.y + box.height <= (await b.box("[data-composer-field]")).y);
 	assert.ok(await b.evaluate(`document.querySelector('${button}').parentElement.innerText.includes(':')`));
 	if (process.env.CONTINUE_SHOT) await b.screenshot(process.env.CONTINUE_SHOT);
-	await b.click("[data-providers-model-trigger]");
-	await b.click('[data-providers-model="faux-thinking"]');
-	await waitForModel(chat, "faux-thinking");
+	await switchModel(chat, "faux-thinking");
 	await b.type("[data-message]", "draft only");
 	await b.evaluate(`{const el = document.querySelector('${button}'); el.click(); el.click();}`);
 	await expectAnswer(chat, "answered faux-thinking users=1 tools=1 saved=true");
@@ -171,9 +171,7 @@ test("未选择模型：选好后能回答原问题", async (t) => {
 	const chat = await session(t, "no-model");
 	const { b } = chat;
 	await b.wait(`document.querySelector('${button}')?.disabled`);
-	await b.click("[data-providers-model-trigger]");
-	await b.click('[data-providers-model="faux-1"]');
-	await waitForModel(chat, "faux-1");
+	await switchModel(chat, "faux-1");
 	await b.wait(`document.querySelector('${button}')?.disabled === false`);
 	await b.click(button);
 	await expectAnswer(chat, "answered faux-1 users=1 tools=0");
@@ -184,7 +182,8 @@ test("工具执行后双按 Esc，再次点停止：只有最新停止标记能�
 	const { b } = chat;
 	const marker = '[data-transcript-marker="stopped"]';
 	const inline = `${marker} ${button}`;
-	await b.wait(`document.querySelector('[data-transcript-answer]')?.textContent.includes('fragment-1')`);
+	const streaming = `document.querySelector('[data-transcript-answer="note"]')?.textContent.includes('stop-fragment')`;
+	await b.wait(streaming);
 	await b.click("[data-message]");
 	await b.escape();
 	await b.escape();
@@ -192,17 +191,18 @@ test("工具执行后双按 Esc，再次点停止：只有最新停止标记能�
 	if (process.env.STOP_SHOT) await b.screenshot(process.env.STOP_SHOT);
 	await b.reload();
 	await b.click(inline);
-	await b.wait(`document.querySelector('[data-transcript]')?.textContent.includes('fragment-2')`);
+	await b.wait(streaming);
 	assert.equal(await b.evaluate(`!!document.querySelector('${button}')`), false);
 	await b.click("[data-composer-stop]");
 	await b.wait(`document.querySelectorAll('${marker}').length === 2`);
+	await switchModel(chat, "faux-thinking");
 	await b.size(PHONE);
 	await b.settled(inline);
 	assert.equal(await b.evaluate(`document.querySelectorAll('${button}').length`), 1);
 	assert.ok(await b.evaluate(`!!document.querySelectorAll('${marker}')[1].querySelector('${button}')`));
 	await b.type("[data-message]", "unsent draft");
 	await b.click(inline);
-	await expectAnswer(chat, "answered faux-1 users=1 tools=1 saved=true");
+	await expectAnswer(chat, "answered faux-thinking users=1 tools=1 saved=true");
 	assert.ok(await b.evaluate(`document.querySelector('[data-message]').textContent.includes('unsent draft')`));
 });
 
@@ -214,9 +214,7 @@ test("模型还没输出就点停止：没有停止标记时在输入框上方�
 	await b.click("[data-composer-stop]");
 	await b.settled(`[data-main-foot] ${button}`);
 	assert.equal(await b.evaluate(`!!document.querySelector('[data-transcript-marker="stopped"]')`), false);
-	await b.click("[data-providers-model-trigger]");
-	await b.click('[data-providers-model="faux-thinking"]');
-	await waitForModel(chat, "faux-thinking");
+	await switchModel(chat, "faux-thinking");
 	await b.click(button);
 	await expectAnswer(chat, "answered faux-thinking users=1 tools=0");
 });

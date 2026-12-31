@@ -22,17 +22,17 @@ function provider() {
 			const tools = context.messages.filter((m) => m.role === "toolResult");
 			const text = JSON.stringify(users);
 			const escapeCase = text.includes("escape-case");
-			if (escapeCase && tools.length && attempts < 2) {
-				// 等浏览器中断流式回答。两次用不同的开头，便于分辨新旧停止标记。
+			// 刷新页面时会话进程可能退出。用模型选择控制流式输出，不依赖进程内的请求次数。
+			if (escapeCase && tools.length && model.id === "faux-1") {
 				const slow = fauxProvider({ provider: FAUX_PROVIDER, tokensPerSecond: 40 });
-				slow.setResponses([answer(`fragment-${++attempts} ${"streaming ".repeat(1000)}`)]);
+				slow.setResponses([answer(`stop-fragment ${"streaming ".repeat(1000)}`)]);
 				return slow.provider.streamSimple(model, context, options);
 			}
 			const outcome = () => {
 				if (text.includes("tool-case") || escapeCase) {
 					if (!tools.length)
 						return answer(fauxToolCall("codemode", { code: 'return "checkpoint"' }), { stopReason: "toolUse" });
-					if (escapeCase && JSON.stringify(context.messages).includes("fragment-"))
+					if (escapeCase && JSON.stringify(context.messages).includes("stop-fragment"))
 						return answer("unexpected partial context");
 					if (!escapeCase && model.id === "faux-1")
 						return fail('API error (429): {"code":"insufficient_quota","resets_at":1798595525}');
